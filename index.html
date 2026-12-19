@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>[hidden]{display:none!important}img{max-width:100%}body{margin:0}</style>
+<title>Ontgrendel het gedicht</title>
+<meta name="claude:search" content="Een korte codepuzzel in de stijl van een code-editor. Je vult een ontbrekende vergelijking in een while-lus in. Bij het juiste antwoord opent een PDF met een Nederlands gedicht voor een software engineer. Lijkt op een escape room of CTF-opdracht in klein formaat.">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@500;700&family=Inter:wght@400;500&display=swap">
+<style>
+  /* Layout: één smalle kolom, de editor is het middelpunt en de invulplek zit in de code zelf. */
+  :root {
+    --bg: #f3f6f6;
+    --surface: #ffffff;
+    --code-bg: #0f1d21;
+    --fg: #14232a;
+    --muted: #55696f;
+    --line: #d4dfe1;
+    --accent: #0f766e;
+    --accent-ink: #ffffff;
+    --ok: #15803d;
+    --bad: #b42318;
+    --code-fg: #d6e4e6;
+    --code-dim: #6c8389;
+    --kw: #5eead4;
+    --str: #f6c177;
+    --num: #9ccfd8;
+    --font-display: "Space Grotesk", "Helvetica Neue", Arial, sans-serif;
+    --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --font-code: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0b1417;
+      --surface: #111f23;
+      --code-bg: #07100f;
+      --fg: #e3eef0;
+      --muted: #93a9ae;
+      --line: #233539;
+      --accent: #2dd4bf;
+      --accent-ink: #04201c;
+      --ok: #4ade80;
+      --bad: #f87171;
+      color-scheme: dark;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0b1417;
+    --surface: #111f23;
+    --code-bg: #07100f;
+    --fg: #e3eef0;
+    --muted: #93a9ae;
+    --line: #233539;
+    --accent: #2dd4bf;
+    --accent-ink: #04201c;
+    --ok: #4ade80;
+    --bad: #f87171;
+    color-scheme: dark;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-body);
+    font-size: 16px;
+    line-height: 1.55;
+    padding-block: 32px 48px;
+    padding-left: max(16px, env(safe-area-inset-left, 0px));
+    padding-right: max(16px, env(safe-area-inset-right, 0px));
+  }
+  main { max-width: 620px; margin: 0 auto; }
+
+  .kicker {
+    font-family: var(--font-code);
+    font-size: 12px;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin: 0 0 12px;
+  }
+  h1 {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: clamp(30px, 8vw, 44px);
+    line-height: 1.08;
+    letter-spacing: -.02em;
+    margin: 0 0 14px;
+    text-wrap: balance;
+  }
+  .lead { color: var(--muted); max-width: 52ch; margin: 0 0 28px; }
+
+  .editor {
+    background: var(--code-bg);
+    border-radius: 6px;
+    overflow: hidden;
+    border: 1px solid var(--line);
+  }
+  .editor-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 16px;
+    border-bottom: 1px solid #1d2f33;
+    font-family: var(--font-code);
+    font-size: 12px;
+    color: var(--code-dim);
+  }
+  .status { color: var(--code-dim); }
+  .status.ok { color: var(--ok); }
+  .code {
+    display: grid;
+    grid-template-columns: 2ch 1fr;
+    column-gap: 18px;
+    padding: 16px;
+    font-family: var(--font-code);
+    font-size: 15px;
+    line-height: 1.9;
+    color: var(--code-fg);
+    overflow-x: auto;
+  }
+  .ln { color: var(--code-dim); text-align: right; user-select: none; }
+  .src { white-space: pre; min-width: 0; }
+  .kw { color: var(--kw); font-weight: 600; }
+  .st { color: var(--str); }
+  .nm { color: var(--num); }
+
+  #antwoord {
+    width: 4.2ch;
+    font: inherit;
+    font-weight: 600;
+    text-align: center;
+    color: var(--accent);
+    background: transparent;
+    border: 0;
+    border-bottom: 2px dashed var(--accent);
+    border-radius: 0;
+    padding: 0 2px;
+    margin: 0 2px;
+    outline: none;
+  }
+  #antwoord::placeholder { color: var(--code-dim); }
+  #antwoord:focus-visible { background: rgba(94, 234, 212, .12); border-bottom-style: solid; }
+  #antwoord:disabled { border-bottom-style: solid; color: var(--ok); opacity: 1; }
+
+  .opdracht { margin: 18px 0 16px; max-width: 52ch; }
+
+  .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; }
+  button, .open {
+    font-family: var(--font-display);
+    font-weight: 700;
+    font-size: 16px;
+    background: var(--accent);
+    color: var(--accent-ink);
+    border: 0;
+    border-radius: 6px;
+    padding: 12px 22px;
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-block;
+  }
+  button:focus-visible, .open:focus-visible { outline: 3px solid var(--fg); outline-offset: 2px; }
+  button:disabled { opacity: .45; cursor: default; }
+
+  #feedback { margin: 0; min-height: 1.55em; color: var(--muted); font-size: 15px; }
+  #feedback.bad { color: var(--bad); }
+  #feedback.ok { color: var(--ok); }
+
+  .terminal {
+    margin-top: 20px;
+    background: var(--code-bg);
+    color: var(--code-fg);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 14px 16px;
+    font-family: var(--font-code);
+    font-size: 14px;
+    line-height: 1.8;
+    overflow-x: auto;
+  }
+  .terminal .prompt { color: var(--code-dim); }
+  .terminal .pass { color: var(--ok); }
+
+  .open { margin-top: 20px; }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .terminal, .open { animation: rise .35s ease-out both; }
+    @keyframes rise { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+  }
+</style>
+
+</head>
+<body>
+<main>
+  <p class="kicker">gedicht.pdf &middot; vergrendeld</p>
+  <h1>Ontgrendel het gedicht</h1>
+  <p class="lead">Dit gedicht is voor Wesley, een software engineer, dus het zit op slot. Los de bug op en het bestand opent vanzelf.</p>
+
+  <form id="puzzel" autocomplete="off">
+    <div class="editor">
+      <div class="editor-bar">
+        <span>puzzel.py</span>
+        <span class="status" id="status">1 bug gevonden</span>
+      </div>
+      <div class="code" role="group" aria-label="Python-code met een ontbrekende vergelijking">
+        <span class="ln">1</span><span class="src">bugs <span class="kw">=</span> <span class="nm">5</span></span>
+        <span class="ln">2</span><span class="src"> </span>
+        <span class="ln">3</span><span class="src"><span class="kw">while</span> bugs<input id="antwoord" type="text" inputmode="text" autocapitalize="off" autocorrect="off" spellcheck="false" maxlength="12" placeholder="?" aria-label="Ontbrekende vergelijking"><span class="nm">0</span>:</span>
+        <span class="ln">4</span><span class="src">    bugs <span class="kw">=</span> bugs <span class="kw">-</span> <span class="nm">1</span></span>
+        <span class="ln">5</span><span class="src"> </span>
+        <span class="ln">6</span><span class="src"><span class="kw">print</span>(<span class="st">"Gedicht ontgrendeld"</span>)</span>
+      </div>
+    </div>
+
+    <p class="opdracht">De lus moet draaien zolang er nog bugs zijn en stoppen zodra het er 0 zijn. Vul op de lege plek de juiste vergelijking in.</p>
+
+    <div class="actions">
+      <button type="submit" id="run">Voer uit</button>
+      <p id="feedback" role="status" aria-live="polite"></p>
+    </div>
+  </form>
+
+  <div class="terminal" id="terminal" hidden>
+    <div><span class="prompt">$</span> python puzzel.py</div>
+    <div>Gedicht ontgrendeld</div>
+    <div class="pass">&#10003; Build passed. Het gedicht opent zo.</div>
+  </div>
+  <a class="open" id="open" href="gedicht.pdf" target="_blank" rel="noopener" hidden>Open het gedicht (PDF)</a>
+</main>
+
+<script>
+  (function () {
+    var form = document.getElementById('puzzel');
+    var input = document.getElementById('antwoord');
+    var feedback = document.getElementById('feedback');
+    var status = document.getElementById('status');
+    var terminal = document.getElementById('terminal');
+    var openLink = document.getElementById('open');
+    var run = document.getElementById('run');
+    var fails = 0;
+
+    // Juist: groter dan 0, of ongelijk aan 0. Ook "bugs > 0" wordt geaccepteerd.
+    function normalize(s) {
+      return s.toLowerCase().replace(/\s+/g, '').replace(/^bugs/, '').replace(/0$/, '');
+    }
+    function isCorrect(s) {
+      var v = normalize(s);
+      return v === '>' || v === '!=';
+    }
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      var value = input.value;
+      if (!value.trim()) {
+        feedback.className = 'bad';
+        feedback.textContent = 'Vul eerst de ontbrekende vergelijking in.';
+        input.focus();
+        return;
+      }
+      if (isCorrect(value)) {
+        input.disabled = true;
+        run.disabled = true;
+        feedback.className = 'ok';
+        feedback.textContent = 'Bug opgelost.';
+        status.className = 'status ok';
+        status.textContent = '0 bugs';
+        terminal.hidden = false;
+        openLink.hidden = false;
+        setTimeout(function () {
+          try { window.location.href = 'gedicht.pdf'; } catch (err) { /* de knop werkt ook */ }
+        }, 2200);
+      } else {
+        fails += 1;
+        feedback.className = 'bad';
+        feedback.textContent = fails >= 2
+          ? 'Nog niet. Hint: de lus moet doorgaan zolang bugs groter is dan nul.'
+          : 'Nog niet. Loop de code na: wat gebeurt er met bugs bij elke ronde?';
+        input.select();
+      }
+    });
+  })();
+</script>
+</body>
+</html>
